@@ -1,0 +1,82 @@
+name: LyricsDrive
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.3.5"
+    CURRENT_PROJECT_VERSION: "9"
+    CODE_SIGN_STYLE: Automatic
+    LYRICSDRIVE_BUNDLE_ID: io.github.lyricsdrive.personal
+    SPOTIFY_CLIENT_ID: ""
+targets:
+  LyricsDrive:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LYRICSDRIVE_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: App/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Lyrics Drive
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SharedKeychainGroup: $(AppIdentifierPrefix)$(LYRICSDRIVE_BUNDLE_ID)
+        SpotifyClientID: $(SPOTIFY_CLIENT_ID)
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        UIApplicationSupportsIndirectInputEvents: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [io.github.lyricsdrive.prepare]
+        NSLocationWhenInUseUsageDescription: Location helps lyrics keep syncing in the background. It is not saved or sent, and it ends when you stop lyrics.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Lets the CarPlay shortcut start lyrics in the background. Location is not saved or sent, and it ends when you stop lyrics.
+        CFBundleURLTypes:
+          - CFBundleURLName: Spotify Login
+            CFBundleURLSchemes: [lyricscarplay]
+    entitlements:
+      path: App/LyricsDrive.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)$(LYRICSDRIVE_BUNDLE_ID)]
+    dependencies:
+      - target: LyricsDriveWidget
+  LyricsDriveWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LYRICSDRIVE_BUNDLE_ID).widget
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Widget/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Spotify synced lyrics
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SharedKeychainGroup: $(AppIdentifierPrefix)$(LYRICSDRIVE_BUNDLE_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/LyricsDriveWidget.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)$(LYRICSDRIVE_BUNDLE_ID)]
+schemes:
+  LyricsDrive:
+    build:
+      targets:
+        LyricsDrive: all

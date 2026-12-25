@@ -1,0 +1,63 @@
+name: Build iPhone IPA
+on:
+  workflow_dispatch:
+    inputs:
+      spotify_client_id:
+        description: Spotify Client ID (public identifier, never Client Secret)
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'App/**'
+      - 'Shared/**'
+      - 'Widget/**'
+      - 'Tests/**'
+      - 'scripts/**'
+      - 'project.yml'
+      - 'Package.swift'
+      - '.github/workflows/build-ios.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      SPOTIFY_CLIENT_ID: ${{ inputs.spotify_client_id || vars.SPOTIFY_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest installed Xcode
+        run: |
+          python3 - <<'PY'
+          import glob, plistlib, subprocess
+          candidates = []
+          for app in glob.glob('/Applications/Xcode*.app'):
+              with open(app + '/Contents/Info.plist', 'rb') as f:
+                  version = plistlib.load(f)['CFBundleShortVersionString']
+              parts = tuple(int(x) for x in version.split('.') if x.isdigit())
+              candidates.append((parts, app))
+          if not candidates or max(candidates)[0] < (26,):
+              raise SystemExit('Xcode 26 or later required')
+          subprocess.run(['sudo', 'xcode-select', '-s', max(candidates)[1] + '/Contents/Developer'], check=True)
+          PY
+          xcodebuild -version
+      - name: Test lyric parsing and synchronization
+        run: swift test
+      - name: Install project generator
+        run: brew install xcodegen
+      - name: Build and package unsigned IPA
+        run: bash scripts/build-ipa.sh
+      - name: Capture native light and dark UI
+        run: bash scripts/capture-ui.sh
+      - name: Upload installable package and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: LyricsDrive-unsigned-IPA
+          path: |
+            build/LyricsDrive-unsigned.ipa
+            build/SHA256SUMS.txt
+            build/BUILD-INFO.txt
+            build/UI-light.png
+            build/UI-dark.png
+          retention-days: 30
